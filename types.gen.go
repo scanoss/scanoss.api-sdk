@@ -3426,6 +3426,18 @@ type ScanNotFound = ErrorBody
 // Timeout defines model for Timeout.
 type Timeout = ErrorBody
 
+// DownloadAIRulesetParams defines parameters for DownloadAIRuleset.
+type DownloadAIRulesetParams struct {
+	// XScanossKeyRef Opaque reference to the caller's API key (set by the gateway)
+	XScanossKeyRef *string `json:"X-Scanoss-Key-Ref,omitempty"`
+
+	// XScanossKeyExpires Expiry of the caller's API key, RFC3339 (set by the gateway)
+	XScanossKeyExpires *time.Time `json:"X-Scanoss-Key-Expires,omitempty"`
+
+	// XTenantName The caller's tenant (set by the gateway); selects the marks of a marked release
+	XTenantName *string `json:"X-Tenant-Name,omitempty"`
+}
+
 // GetComponentReleasesParams defines parameters for GetComponentReleases.
 type GetComponentReleasesParams struct {
 	// Purl Package URL (e.g. `pkg:github/scanoss/engine`)
