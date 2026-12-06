@@ -13,7 +13,7 @@ import (
 
 // Defines values for ApplicationReachabilityRequestSchemaVersion.
 const (
-	N1 ApplicationReachabilityRequestSchemaVersion = "1"
+	ApplicationReachabilityRequestSchemaVersionN1 ApplicationReachabilityRequestSchemaVersion = "1"
 )
 
 // Defines values for BatchStatusStatus.
@@ -78,10 +78,10 @@ const (
 
 // Defines values for CryptoAssetReachability.
 const (
-	NotApplicable CryptoAssetReachability = "not_applicable"
-	Reachable     CryptoAssetReachability = "reachable"
-	Unknown       CryptoAssetReachability = "unknown"
-	Unreachable   CryptoAssetReachability = "unreachable"
+	CryptoAssetReachabilityNotApplicable CryptoAssetReachability = "not_applicable"
+	CryptoAssetReachabilityReachable     CryptoAssetReachability = "reachable"
+	CryptoAssetReachabilityUnknown       CryptoAssetReachability = "unknown"
+	CryptoAssetReachabilityUnreachable   CryptoAssetReachability = "unreachable"
 )
 
 // Defines values for CryptoAssetReachabilityReason.
@@ -303,6 +303,41 @@ const (
 	StatusResponseStatusSUCCEEDEDWITHWARNINGS StatusResponseStatus = "SUCCEEDED_WITH_WARNINGS"
 	StatusResponseStatusSUCCESS               StatusResponseStatus = "SUCCESS"
 	StatusResponseStatusWARNING               StatusResponseStatus = "WARNING"
+)
+
+// Defines values for VulnAdvisoryVerdictConditionsOutcome.
+const (
+	Met          VulnAdvisoryVerdictConditionsOutcome = "met"
+	NotMet       VulnAdvisoryVerdictConditionsOutcome = "not_met"
+	Undetermined VulnAdvisoryVerdictConditionsOutcome = "undetermined"
+)
+
+// Defines values for VulnAdvisoryVerdictVerdict.
+const (
+	VulnAdvisoryVerdictVerdictConditional VulnAdvisoryVerdictVerdict = "conditional"
+	VulnAdvisoryVerdictVerdictNotAnalyzed VulnAdvisoryVerdictVerdict = "not_analyzed"
+	VulnAdvisoryVerdictVerdictReachable   VulnAdvisoryVerdictVerdict = "reachable"
+	VulnAdvisoryVerdictVerdictUnknown     VulnAdvisoryVerdictVerdict = "unknown"
+	VulnAdvisoryVerdictVerdictUnreachable VulnAdvisoryVerdictVerdict = "unreachable"
+)
+
+// Defines values for VulnApplicationDependencyInfoCode.
+const (
+	VulnApplicationDependencyInfoCodeNOINFO VulnApplicationDependencyInfoCode = "NO_INFO"
+	VulnApplicationDependencyInfoCodeREADY  VulnApplicationDependencyInfoCode = "READY"
+)
+
+// Defines values for VulnApplicationReachabilityRequestSchemaVersion.
+const (
+	VulnApplicationReachabilityRequestSchemaVersionN1 VulnApplicationReachabilityRequestSchemaVersion = "1"
+)
+
+// Defines values for VulnApplicationReachabilityResponseInfoCode.
+const (
+	VulnApplicationReachabilityResponseInfoCodeINVALIDREQUEST    VulnApplicationReachabilityResponseInfoCode = "INVALID_REQUEST"
+	VulnApplicationReachabilityResponseInfoCodeNOINFO            VulnApplicationReachabilityResponseInfoCode = "NO_INFO"
+	VulnApplicationReachabilityResponseInfoCodeREADY             VulnApplicationReachabilityResponseInfoCode = "READY"
+	VulnApplicationReachabilityResponseInfoCodeUNSUPPORTEDSCHEMA VulnApplicationReachabilityResponseInfoCode = "UNSUPPORTED_SCHEMA"
 )
 
 // Defines values for VulnerabilitySource.
@@ -3337,6 +3372,156 @@ type TransitiveResponse struct {
 	Status     BatchStatus            `json:"status"`
 }
 
+// VulnAdvisoryVerdict defines model for VulnAdvisoryVerdict.
+type VulnAdvisoryVerdict struct {
+	Advisory string    `json:"advisory"`
+	Aliases  *[]string `json:"aliases,omitempty"`
+
+	// CallChains The shortest chains, at most `max_chains_per_advisory`; only with `include_call_chains`.
+	CallChains *[]struct {
+		Frames []struct {
+			// Component purl@version holding the function; the application's own functions carry the root's purl.
+			Component  string  `json:"component"`
+			File       *string `json:"file,omitempty"`
+			Function   string  `json:"function"`
+			Line       *int    `json:"line,omitempty"`
+			Name       *string `json:"name,omitempty"`
+			Resolution *string `json:"resolution,omitempty"`
+		} `json:"frames"`
+		Role   string `json:"role"`
+		Target string `json:"target"`
+	} `json:"call_chains,omitempty"`
+	Conditions *[]struct {
+		Detail  *string                              `json:"detail,omitempty"`
+		Kind    string                               `json:"kind"`
+		Outcome VulnAdvisoryVerdictConditionsOutcome `json:"outcome"`
+		Subject string                               `json:"subject"`
+	} `json:"conditions,omitempty"`
+	ConditionsOutcome *VulnAdvisoryVerdictConditionsOutcome `json:"conditions_outcome,omitempty"`
+	Direct            bool                                  `json:"direct"`
+
+	// Partial The card, or its targets in this version's graph, are incomplete.
+	Partial *bool  `json:"partial,omitempty"`
+	Purl    string `json:"purl"`
+
+	// Reason Why the verdict is not plain: `no_card`, `no_sink`,
+	// `conditions_not_met`, `conditions_not_met_partial_card`,
+	// `partial_card`, `dependency_not_entered`, `unresolved_targets`,
+	// `no_target_resolved`, `lenient_target_resolution`,
+	// `affected_range_unknown`, `dependency_without_graph`, or one of
+	// the stitch's (`ambiguous_dispatch`, `search_capped`, ...).
+	Reason   *string `json:"reason,omitempty"`
+	Severity *string `json:"severity,omitempty"`
+	Targets  *[]struct {
+		// Function The card target as the card names it.
+		Function string `json:"function"`
+
+		// Lenient The match ignored arity or receiver parentheses.
+		Lenient *bool `json:"lenient,omitempty"`
+
+		// Reachability The target's reachability (reachable, unreachable, unknown); empty when unresolved.
+		Reachability *string `json:"reachability,omitempty"`
+
+		// Resolved Graph functions the target resolved to; empty when the graph has none.
+		Resolved *[]string `json:"resolved,omitempty"`
+		Role     string    `json:"role"`
+	} `json:"targets,omitempty"`
+	Verdict VulnAdvisoryVerdictVerdict `json:"verdict"`
+	Version string                     `json:"version"`
+}
+
+// VulnAdvisoryVerdictConditionsOutcome defines model for VulnAdvisoryVerdict.Conditions.Outcome.
+type VulnAdvisoryVerdictConditionsOutcome string
+
+// VulnAdvisoryVerdictVerdict defines model for VulnAdvisoryVerdict.Verdict.
+type VulnAdvisoryVerdictVerdict string
+
+// VulnApplicationDependency defines model for VulnApplicationDependency.
+type VulnApplicationDependency struct {
+	Advisories []VulnAdvisoryVerdict `json:"advisories"`
+	Direct     bool                  `json:"direct"`
+
+	// InfoCode `READY` when the dependency had a graph; `NO_INFO` when it had none, and the client answers it locally.
+	InfoCode    VulnApplicationDependencyInfoCode `json:"info_code"`
+	InfoMessage *string                           `json:"info_message,omitempty"`
+
+	// NotAffectedVersion Advisories with a card whose affected ranges exclude this version.
+	NotAffectedVersion *[]struct {
+		Advisory string    `json:"advisory"`
+		Aliases  *[]string `json:"aliases,omitempty"`
+		Purl     string    `json:"purl"`
+		Version  string    `json:"version"`
+	} `json:"not_affected_version,omitempty"`
+	Purl    string `json:"purl"`
+	Version string `json:"version"`
+}
+
+// VulnApplicationDependencyInfoCode `READY` when the dependency had a graph; `NO_INFO` when it had none, and the client answers it locally.
+type VulnApplicationDependencyInfoCode string
+
+// VulnApplicationReachabilityRequest Request body of `/v3/vulnerabilities/reachability/application`
+// (`vulnreach.Request`), schema version `1`. Unknown fields are ignored.
+type VulnApplicationReachabilityRequest struct {
+	// CallSites The application's call sites into its dependencies, as a
+	// crypto-finder graph-fragment document (`graph-fragment-1.x`, not
+	// newer than this deployment reads, else `UNSUPPORTED_SCHEMA`), at
+	// most `reachability_db.application.max_call_sites` external calls.
+	CallSites map[string]interface{} `json:"call_sites"`
+
+	// Dependencies The application's pinned dependency closure, as in the crypto
+	// application request: at most
+	// `reachability_db.application.max_dependencies` entries, one version
+	// per purl, at least one `direct`.
+	Dependencies []ApplicationDependency `json:"dependencies"`
+
+	// IncludeCallChains Return each verdict's `call_chains`.
+	IncludeCallChains *bool `json:"include_call_chains,omitempty"`
+
+	// KnownAdvisories Advisory ids or aliases the client knows affect a dependency,
+	// keyed by its purl (versioned or not). One without a card is
+	// answered `not_analyzed` / `no_card`. A purl not in `dependencies`
+	// is `INVALID_REQUEST`.
+	KnownAdvisories *map[string][]string `json:"known_advisories,omitempty"`
+
+	// MaxChainsPerAdvisory Cap on `call_chains` per advisory; 0 is the default (5).
+	MaxChainsPerAdvisory *int `json:"max_chains_per_advisory,omitempty"`
+
+	// SchemaVersion Version of this request and of its response. Any other value is `INVALID_REQUEST`.
+	SchemaVersion VulnApplicationReachabilityRequestSchemaVersion `json:"schema_version"`
+}
+
+// VulnApplicationReachabilityRequestSchemaVersion Version of this request and of its response. Any other value is `INVALID_REQUEST`.
+type VulnApplicationReachabilityRequestSchemaVersion string
+
+// VulnApplicationReachabilityResponse Response of `/v3/vulnerabilities/reachability/application` (`vulnreach.Response`).
+type VulnApplicationReachabilityResponse struct {
+	// Dependencies Every pinned dependency, in request order. Absent on an envelope that computed nothing.
+	Dependencies *[]VulnApplicationDependency `json:"dependencies,omitempty"`
+
+	// InfoCode `READY` when at least one dependency had a graph; `NO_INFO` when
+	// none had, when no `vuln-cards` release is available, or when the
+	// computation failed or timed out; `INVALID_REQUEST` /
+	// `UNSUPPORTED_SCHEMA` for a refused request.
+	InfoCode      VulnApplicationReachabilityResponseInfoCode `json:"info_code"`
+	InfoMessage   *string                                     `json:"info_message,omitempty"`
+	SchemaVersion string                                      `json:"schema_version"`
+
+	// Status Top-level outcome for the request as a whole.
+	Status StatusResponse `json:"status"`
+
+	// Summary Number of verdicts by verdict value.
+	Summary map[string]int `json:"summary"`
+
+	// VulnRulesVersion Version of the `vuln-cards` release the verdicts were computed with. Absent on an envelope that computed nothing.
+	VulnRulesVersion *string `json:"vuln_rules_version,omitempty"`
+}
+
+// VulnApplicationReachabilityResponseInfoCode `READY` when at least one dependency had a graph; `NO_INFO` when
+// none had, when no `vuln-cards` release is available, or when the
+// computation failed or timed out; `INVALID_REQUEST` /
+// `UNSUPPORTED_SCHEMA` for a refused request.
+type VulnApplicationReachabilityResponseInfoCode string
+
 // VulnerabilitiesResponse defines model for VulnerabilitiesResponse.
 type VulnerabilitiesResponse struct {
 	Components []ComponentVulnerabilityInfo `json:"components"`
@@ -3910,6 +4095,18 @@ type GetV3VulnerabilitiesCpesParamsOnVersionNotFound string
 // GetV3VulnerabilitiesCpesParamsEncoded defines parameters for GetV3VulnerabilitiesCpes.
 type GetV3VulnerabilitiesCpesParamsEncoded string
 
+// DownloadVulnRulesetParams defines parameters for DownloadVulnRuleset.
+type DownloadVulnRulesetParams struct {
+	// XScanossKeyRef Opaque reference to the caller's API key (set by the gateway)
+	XScanossKeyRef *string `json:"X-Scanoss-Key-Ref,omitempty"`
+
+	// XScanossKeyExpires Expiry of the caller's API key, RFC3339 (set by the gateway)
+	XScanossKeyExpires *time.Time `json:"X-Scanoss-Key-Expires,omitempty"`
+
+	// XTenantName The caller's tenant (set by the gateway); selects the marks of a marked release
+	XTenantName *string `json:"X-Tenant-Name,omitempty"`
+}
+
 // GetV3VulnerabilitiesVulnerabilitiesParams defines parameters for GetV3VulnerabilitiesVulnerabilities.
 type GetV3VulnerabilitiesVulnerabilitiesParams struct {
 	// Purl Package URL (e.g. `pkg:github/scanoss/engine`)
@@ -4028,6 +4225,9 @@ type PostScanSnippetsTextRequestBody = PostScanSnippetsTextBody
 
 // PostV3VulnerabilitiesCpesJSONRequestBody defines body for PostV3VulnerabilitiesCpes for application/json ContentType.
 type PostV3VulnerabilitiesCpesJSONRequestBody = BatchRequest
+
+// GetVulnApplicationReachabilityJSONRequestBody defines body for GetVulnApplicationReachability for application/json ContentType.
+type GetVulnApplicationReachabilityJSONRequestBody = VulnApplicationReachabilityRequest
 
 // PostV3VulnerabilitiesVulnerabilitiesJSONRequestBody defines body for PostV3VulnerabilitiesVulnerabilities for application/json ContentType.
 type PostV3VulnerabilitiesVulnerabilitiesJSONRequestBody = BatchRequest
