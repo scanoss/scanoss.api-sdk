@@ -23,6 +23,23 @@ const (
 	BatchStatusStatusSUCCESS        BatchStatusStatus = "SUCCESS"
 )
 
+// Defines values for BinaryArtifactResultInfoCode.
+const (
+	BinaryInfoNoMatch BinaryArtifactResultInfoCode = "NO_MATCH"
+)
+
+// Defines values for BinaryComponentConfidence.
+const (
+	BinaryConfidencePresent BinaryComponentConfidence = "present"
+)
+
+// Defines values for BinaryEvidenceVersionFrom.
+const (
+	BinaryVersionFromCode          BinaryEvidenceVersionFrom = "code"
+	BinaryVersionFromStrings       BinaryEvidenceVersionFrom = "strings"
+	BinaryVersionFromVersionString BinaryEvidenceVersionFrom = "version_string"
+)
+
 // Defines values for CallNodeEntryResolution.
 const (
 	CallNodeEntryResolutionExact             CallNodeEntryResolution = "exact"
@@ -780,6 +797,112 @@ type BatchStatus struct {
 
 // BatchStatusStatus defines model for BatchStatus.Status.
 type BatchStatusStatus string
+
+// BinariesIdentifyRequest defines model for BinariesIdentifyRequest.
+type BinariesIdentifyRequest struct {
+	Artifacts []BinaryArtifact `json:"artifacts"`
+
+	// BinsigVersion Required when an artifact carries `strings`, `tables` or `version_strings`.
+	BinsigVersion *string `json:"binsig_version,omitempty"`
+
+	// CodesigVersion Required when an artifact carries `codesig`.
+	CodesigVersion *string `json:"codesig_version,omitempty"`
+}
+
+// BinariesIdentifyResponse defines model for BinariesIdentifyResponse.
+type BinariesIdentifyResponse struct {
+	Artifacts []BinaryArtifactResult `json:"artifacts"`
+	Kb        BinariesKB             `json:"kb"`
+	Status    BatchStatus            `json:"status"`
+}
+
+// BinariesKB defines model for BinariesKB.
+type BinariesKB struct {
+	BinsigVersion  string `json:"binsig_version"`
+	CodesigVersion string `json:"codesig_version"`
+
+	// Tables The loaded table generation (`binaries.tables_generation`); omitted when unset.
+	Tables *string `json:"tables,omitempty"`
+}
+
+// BinaryArtifact defines model for BinaryArtifact.
+type BinaryArtifact struct {
+	// Codesig Code signatures of the artifact's functions.
+	Codesig *[]BinaryHash `json:"codesig,omitempty"`
+
+	// Id Opaque, echoed back (a path inside the scanned image, say).
+	Id string `json:"id"`
+
+	// Strings Hashes of the artifact's string literals.
+	Strings *[]BinaryHash `json:"strings,omitempty"`
+
+	// Tables Hashes of the artifact's constant-table windows.
+	Tables         *[]BinaryHash          `json:"tables,omitempty"`
+	VersionStrings *[]BinaryVersionString `json:"version_strings,omitempty"`
+}
+
+// BinaryArtifactResult defines model for BinaryArtifactResult.
+type BinaryArtifactResult struct {
+	// Components Components present, most evidence first; empty with `NO_MATCH`.
+	Components  []BinaryComponent             `json:"components"`
+	Id          string                        `json:"id"`
+	InfoCode    *BinaryArtifactResultInfoCode `json:"info_code,omitempty"`
+	InfoMessage *string                       `json:"info_message,omitempty"`
+}
+
+// BinaryArtifactResultInfoCode defines model for BinaryArtifactResult.InfoCode.
+type BinaryArtifactResultInfoCode string
+
+// BinaryComponent defines model for BinaryComponent.
+type BinaryComponent struct {
+	Confidence BinaryComponentConfidence `json:"confidence"`
+
+	// Evidence Hashes of the artifact specific to the component, each counted once.
+	Evidence BinaryEvidence `json:"evidence"`
+	Purl     string         `json:"purl"`
+
+	// Version Set when the evidence separates one release.
+	Version *string `json:"version,omitempty"`
+
+	// Versions One release when the evidence separates it, the releases it
+	// cannot separate, or empty when the version is unknown. Spelled as
+	// the KB url table stores them.
+	Versions []string `json:"versions"`
+}
+
+// BinaryComponentConfidence defines model for BinaryComponent.Confidence.
+type BinaryComponentConfidence string
+
+// BinaryEvidence Hashes of the artifact specific to the component, each counted once.
+type BinaryEvidence struct {
+	CodesigSpecific int `json:"codesig_specific"`
+
+	// Score String and table score; 8 claims the component.
+	Score           float32 `json:"score"`
+	StringsSpecific int     `json:"strings_specific"`
+	TableWindows    int     `json:"table_windows"`
+
+	// Tables Matched tables, specific table windows over 4.
+	Tables int `json:"tables"`
+
+	// VersionFrom The rule that chose `versions`; omitted when unknown.
+	VersionFrom *BinaryEvidenceVersionFrom `json:"version_from,omitempty"`
+
+	// VersionStrings Version strings whose literal is specific to the component.
+	VersionStrings int `json:"version_strings"`
+}
+
+// BinaryEvidenceVersionFrom The rule that chose `versions`; omitted when unknown.
+type BinaryEvidenceVersionFrom string
+
+// BinaryHash defines model for BinaryHash.
+type BinaryHash = string
+
+// BinaryVersionString A string literal followed by a version number in the binary.
+type BinaryVersionString struct {
+	Hash    BinaryHash `json:"hash"`
+	Version string     `json:"version"`
+}
 
 // CVSS defines model for CVSS.
 type CVSS struct {
@@ -4153,6 +4276,9 @@ type PostScanBatchParams struct {
 type PostScanDirectMultipartBody struct {
 	File openapi_types.File `json:"file"`
 }
+
+// PostBinariesIdentifyJSONRequestBody defines body for PostBinariesIdentify for application/json ContentType.
+type PostBinariesIdentifyJSONRequestBody = BinariesIdentifyRequest
 
 // PostComponentsReleasesJSONRequestBody defines body for PostComponentsReleases for application/json ContentType.
 type PostComponentsReleasesJSONRequestBody = BatchRequest
