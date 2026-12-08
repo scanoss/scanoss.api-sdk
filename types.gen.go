@@ -1003,6 +1003,48 @@ type CallSite struct {
 	ReturnType     string          `json:"return_type"`
 }
 
+// ClassicalAssessment Classical security of one finding, from the shared PQC dataset,
+// independent of `pqc` (MD5 is `not_applicable` to PQC and `broken`
+// here). crypto-finder writes it when the component is mined (findings
+// schema 1.11); the service serves it as mined when its
+// `dataset_version` is the service's dataset version or newer, and
+// recomputes it otherwise. Omitted when the asset names no algorithm.
+type ClassicalAssessment struct {
+	// Citations Sources a `broken` or `deprecated` status rests on; never empty for those.
+	Citations *[]ClassicalCitation `json:"citations,omitempty"`
+
+	// DatasetVersion Version of the PQC dataset that produced the assessment.
+	DatasetVersion string `json:"dataset_version"`
+
+	// Family Dataset family whose rule decided the status.
+	Family *string `json:"family,omitempty"`
+
+	// Missing Facts an algorithm needed and the finding did not carry
+	// (`key_bits`, `curve`, `identity`). On `unassessed` it says why;
+	// beside `deprecated` it says the status is a lower bound.
+	Missing *[]string `json:"missing,omitempty"`
+
+	// Reason Why, in English.
+	Reason *string `json:"reason,omitempty"`
+
+	// Status `broken`, `deprecated`, `acceptable` or `unassessed` (a fact the
+	// rule needs, such as the key size, is missing). Not an enum: a new
+	// value must not fail SDK unmarshal.
+	Status string `json:"status"`
+}
+
+// ClassicalCitation defines model for ClassicalCitation.
+type ClassicalCitation struct {
+	// Document The source, such as an RFC or a NIST publication.
+	Document string `json:"document"`
+
+	// Section The part of the document that says so; omitted when the whole document is cited.
+	Section *string `json:"section,omitempty"`
+
+	// Url Link to the document.
+	Url *string `json:"url,omitempty"`
+}
+
 // Component defines model for Component.
 type Component struct {
 	Name     *string             `json:"name,omitempty"`
@@ -1773,6 +1815,14 @@ type CryptoAsset struct {
 	// array of call-chain frame objects (see `CallNode`). Present only when the
 	// reachability endpoint was called with `include_call_chains: true`.
 	CallChains *[][]CallNode `json:"call_chains,omitempty"`
+
+	// Classical Classical security of one finding, from the shared PQC dataset,
+	// independent of `pqc` (MD5 is `not_applicable` to PQC and `broken`
+	// here). crypto-finder writes it when the component is mined (findings
+	// schema 1.11); the service serves it as mined when its
+	// `dataset_version` is the service's dataset version or newer, and
+	// recomputes it otherwise. Omitted when the asset names no algorithm.
+	Classical *ClassicalAssessment `json:"classical,omitempty"`
 
 	// ConditionedValue The exact resolved condition a per-value asset was specialized for,
 	// for example `param[0]==SHA-256` (findings schema `1.7+`). It keeps
