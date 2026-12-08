@@ -866,7 +866,8 @@ type BinaryComponent struct {
 
 	// Versions One release when the evidence separates it, the releases it
 	// cannot separate, or empty when the version is unknown. Spelled as
-	// the KB url table stores them.
+	// the release table (`oss/binrel`, else the KB url table) stores
+	// them.
 	Versions []string `json:"versions"`
 }
 
