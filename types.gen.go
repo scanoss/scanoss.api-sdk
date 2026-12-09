@@ -861,13 +861,17 @@ type BinaryComponent struct {
 	Evidence BinaryEvidence `json:"evidence"`
 	Purl     string         `json:"purl"`
 
-	// Version Set when the evidence separates one release.
+	// Version Set when the evidence separates one release from the other
+	// releases of the purl it saw, or the binary prints it. Omitted when
+	// the evidence's holders include only one release of the purl:
+	// that release is then a candidate in `versions`.
 	Version *string `json:"version,omitempty"`
 
-	// Versions One release when the evidence separates it, the releases it
-	// cannot separate, or empty when the version is unknown. Spelled as
-	// the release table (`oss/binrel`, else the KB url table) stores
-	// them.
+	// Versions One release when the evidence separates it, the candidate
+	// releases it cannot separate (one when it is the only release of
+	// the purl among the holders), or empty when the version is unknown.
+	// Spelled as the release table (`oss/binrel`, else the KB url table)
+	// stores them.
 	Versions []string `json:"versions"`
 }
 
@@ -878,7 +882,7 @@ type BinaryComponentConfidence string
 type BinaryEvidence struct {
 	CodesigSpecific int `json:"codesig_specific"`
 
-	// Score String and table score; 8 claims the component.
+	// Score String and table score of a component the code found; at 8 it votes on the version. It never claims a component.
 	Score           float32 `json:"score"`
 	StringsSpecific int     `json:"strings_specific"`
 	TableWindows    int     `json:"table_windows"`
