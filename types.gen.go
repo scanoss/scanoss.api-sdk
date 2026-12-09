@@ -324,9 +324,9 @@ const (
 
 // Defines values for VulnAdvisoryVerdictConditionsOutcome.
 const (
-	Met          VulnAdvisoryVerdictConditionsOutcome = "met"
-	NotMet       VulnAdvisoryVerdictConditionsOutcome = "not_met"
-	Undetermined VulnAdvisoryVerdictConditionsOutcome = "undetermined"
+	VulnAdvisoryVerdictConditionsOutcomeMet          VulnAdvisoryVerdictConditionsOutcome = "met"
+	VulnAdvisoryVerdictConditionsOutcomeNotMet       VulnAdvisoryVerdictConditionsOutcome = "not_met"
+	VulnAdvisoryVerdictConditionsOutcomeUndetermined VulnAdvisoryVerdictConditionsOutcome = "undetermined"
 )
 
 // Defines values for VulnAdvisoryVerdictVerdict.
@@ -355,6 +355,45 @@ const (
 	VulnApplicationReachabilityResponseInfoCodeNOINFO            VulnApplicationReachabilityResponseInfoCode = "NO_INFO"
 	VulnApplicationReachabilityResponseInfoCodeREADY             VulnApplicationReachabilityResponseInfoCode = "READY"
 	VulnApplicationReachabilityResponseInfoCodeUNSUPPORTEDSCHEMA VulnApplicationReachabilityResponseInfoCode = "UNSUPPORTED_SCHEMA"
+)
+
+// Defines values for VulnChainFrameExcerptUnavailable.
+const (
+	NoSource   VulnChainFrameExcerptUnavailable = "no_source"
+	OutOfRange VulnChainFrameExcerptUnavailable = "out_of_range"
+	Unreadable VulnChainFrameExcerptUnavailable = "unreadable"
+)
+
+// Defines values for VulnConditionSiteOutcome.
+const (
+	VulnConditionSiteOutcomeMet          VulnConditionSiteOutcome = "met"
+	VulnConditionSiteOutcomeNotMet       VulnConditionSiteOutcome = "not_met"
+	VulnConditionSiteOutcomeUndetermined VulnConditionSiteOutcome = "undetermined"
+)
+
+// Defines values for VulnConditionSiteSource.
+const (
+	VulnConditionSiteSourceAbsent      VulnConditionSiteSource = "absent"
+	VulnConditionSiteSourceCaller      VulnConditionSiteSource = "caller"
+	VulnConditionSiteSourceConstant    VulnConditionSiteSource = "constant"
+	VulnConditionSiteSourceNonconstant VulnConditionSiteSource = "nonconstant"
+	VulnConditionSiteSourceSpread      VulnConditionSiteSource = "spread"
+)
+
+// Defines values for VulnFrameConditionOutcome.
+const (
+	Met          VulnFrameConditionOutcome = "met"
+	NotMet       VulnFrameConditionOutcome = "not_met"
+	Undetermined VulnFrameConditionOutcome = "undetermined"
+)
+
+// Defines values for VulnFrameConditionSource.
+const (
+	VulnFrameConditionSourceAbsent      VulnFrameConditionSource = "absent"
+	VulnFrameConditionSourceCaller      VulnFrameConditionSource = "caller"
+	VulnFrameConditionSourceConstant    VulnFrameConditionSource = "constant"
+	VulnFrameConditionSourceNonconstant VulnFrameConditionSource = "nonconstant"
+	VulnFrameConditionSourceSpread      VulnFrameConditionSource = "spread"
 )
 
 // Defines values for VulnerabilitySource.
@@ -1005,6 +1044,14 @@ type CallSite struct {
 	ParameterTypes []string        `json:"parameter_types"`
 	Parameters     *[]CallArgument `json:"parameters,omitempty"`
 	ReturnType     string          `json:"return_type"`
+}
+
+// ChainSourceExcerpt Source lines around a frame's call site; `lines[0]` is line `start_line`.
+type ChainSourceExcerpt struct {
+	FocusLine int      `json:"focus_line"`
+	Lines     []string `json:"lines"`
+	StartLine int      `json:"start_line"`
+	Truncated *bool    `json:"truncated,omitempty"`
 }
 
 // ClassicalAssessment Classical security of one finding, from the shared PQC dataset,
@@ -3557,23 +3604,21 @@ type VulnAdvisoryVerdict struct {
 
 	// CallChains The shortest chains, at most `max_chains_per_advisory`; only with `include_call_chains`.
 	CallChains *[]struct {
-		Frames []struct {
-			// Component purl@version holding the function; the application's own functions carry the root's purl.
-			Component  string  `json:"component"`
-			File       *string `json:"file,omitempty"`
-			Function   string  `json:"function"`
-			Line       *int    `json:"line,omitempty"`
-			Name       *string `json:"name,omitempty"`
-			Resolution *string `json:"resolution,omitempty"`
-		} `json:"frames"`
-		Role   string `json:"role"`
-		Target string `json:"target"`
+		Frames []VulnChainFrame `json:"frames"`
+		Role   string           `json:"role"`
+
+		// RootKind What the first frame is (`main`, `framework_entry`, `no_callers`); absent when the application's graph recorded no entry kinds.
+		RootKind *string `json:"root_kind,omitempty"`
+		Target   string  `json:"target"`
 	} `json:"call_chains,omitempty"`
 	Conditions *[]struct {
 		Detail  *string                              `json:"detail,omitempty"`
 		Kind    string                               `json:"kind"`
 		Outcome VulnAdvisoryVerdictConditionsOutcome `json:"outcome"`
-		Subject string                               `json:"subject"`
+
+		// Sites For `arg_value`, every reachable call it read.
+		Sites   *[]VulnConditionSite `json:"sites,omitempty"`
+		Subject string               `json:"subject"`
 	} `json:"conditions,omitempty"`
 	ConditionsOutcome *VulnAdvisoryVerdictConditionsOutcome `json:"conditions_outcome,omitempty"`
 	Direct            bool                                  `json:"direct"`
@@ -3699,6 +3744,107 @@ type VulnApplicationReachabilityResponse struct {
 // computation failed or timed out; `INVALID_REQUEST` /
 // `UNSUPPORTED_SCHEMA` for a refused request.
 type VulnApplicationReachabilityResponseInfoCode string
+
+// VulnChainFrame One function of a vulnerability call chain. The call-site fields
+// describe the call that leaves this frame, into the next one, as the
+// crypto chains do; they are absent on the last frame and when the
+// graph kept no call site. The server has no source, so it never sends
+// `excerpt`; scanoss-cli adds it from the sources it finds locally.
+type VulnChainFrame struct {
+	// ArgumentExpression The first argument of that call that has an expression.
+	ArgumentExpression *string `json:"argument_expression,omitempty"`
+
+	// CallSiteLine Line of the call into the next frame
+	CallSiteLine *int `json:"call_site_line,omitempty"`
+
+	// Component purl@version holding the function; the application's own functions carry the root's purl.
+	Component string `json:"component"`
+
+	// Conditions The card conditions judged on that call.
+	Conditions *[]VulnFrameCondition `json:"conditions,omitempty"`
+
+	// EntryDeclaredType The static type that dispatch was resolved over.
+	EntryDeclaredType *string `json:"entry_declared_type,omitempty"`
+
+	// Excerpt Source lines around a frame's call site; `lines[0]` is line `start_line`.
+	Excerpt            *ChainSourceExcerpt               `json:"excerpt,omitempty"`
+	ExcerptUnavailable *VulnChainFrameExcerptUnavailable `json:"excerpt_unavailable,omitempty"`
+	File               *string                           `json:"file,omitempty"`
+	Function           string                            `json:"function"`
+	Line               *int                              `json:"line,omitempty"`
+	Name               *string                           `json:"name,omitempty"`
+
+	// Parameters The arguments of that call.
+	Parameters *[]VulnChainParameter `json:"parameters,omitempty"`
+
+	// Resolution How the call into this frame was resolved when it is not exact (a dispatch kind).
+	Resolution *string `json:"resolution,omitempty"`
+
+	// ResolvedValue That argument's constant value
+	ResolvedValue *string `json:"resolved_value,omitempty"`
+}
+
+// VulnChainFrameExcerptUnavailable defines model for VulnChainFrame.ExcerptUnavailable.
+type VulnChainFrameExcerptUnavailable string
+
+// VulnChainParameter defines model for VulnChainParameter.
+type VulnChainParameter struct {
+	ArgumentExpression *string `json:"argument_expression,omitempty"`
+
+	// Keyword Name a keyword argument is passed under.
+	Keyword        *string `json:"keyword,omitempty"`
+	ParameterIndex int     `json:"parameter_index"`
+	ResolvedValue  *string `json:"resolved_value,omitempty"`
+
+	// SourceNodes Data-flow provenance of the value (VALUE, VARIABLE, FIELD, PARAMETER, CALL_RESULT, EXPRESSION), recursive.
+	SourceNodes  *[]map[string]interface{} `json:"source_nodes,omitempty"`
+	Type         *string                   `json:"type,omitempty"`
+	VariableName *string                   `json:"variable_name,omitempty"`
+}
+
+// VulnConditionSite defines model for VulnConditionSite.
+type VulnConditionSite struct {
+	ArgumentExpression *string `json:"argument_expression,omitempty"`
+	Component          string  `json:"component"`
+	File               *string `json:"file,omitempty"`
+
+	// Function The caller.
+	Function string                   `json:"function"`
+	Line     *int                     `json:"line,omitempty"`
+	Outcome  VulnConditionSiteOutcome `json:"outcome"`
+	Source   VulnConditionSiteSource  `json:"source"`
+
+	// Target The called function.
+	Target string  `json:"target"`
+	Value  *string `json:"value,omitempty"`
+}
+
+// VulnConditionSiteOutcome defines model for VulnConditionSite.Outcome.
+type VulnConditionSiteOutcome string
+
+// VulnConditionSiteSource defines model for VulnConditionSite.Source.
+type VulnConditionSiteSource string
+
+// VulnFrameCondition defines model for VulnFrameCondition.
+type VulnFrameCondition struct {
+	ArgumentExpression *string `json:"argument_expression,omitempty"`
+
+	// Condition Index of the result in the verdict's `conditions`.
+	Condition int                       `json:"condition"`
+	Kind      string                    `json:"kind"`
+	Outcome   VulnFrameConditionOutcome `json:"outcome"`
+	Source    VulnFrameConditionSource  `json:"source"`
+	Subject   string                    `json:"subject"`
+
+	// Value The value the call passes (or a caller passes); absent when there is none.
+	Value *string `json:"value,omitempty"`
+}
+
+// VulnFrameConditionOutcome defines model for VulnFrameCondition.Outcome.
+type VulnFrameConditionOutcome string
+
+// VulnFrameConditionSource defines model for VulnFrameCondition.Source.
+type VulnFrameConditionSource string
 
 // VulnerabilitiesResponse defines model for VulnerabilitiesResponse.
 type VulnerabilitiesResponse struct {
