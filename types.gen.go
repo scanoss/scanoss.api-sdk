@@ -3438,7 +3438,7 @@ type ScanServer struct {
 	// ApiVersion batchScanner API version.
 	ApiVersion string `json:"api_version,omitempty"`
 
-	// ElapsedMs Scan wall-clock time
+	// ElapsedMs Scan wall-clock time, in milliseconds.
 	ElapsedMs int `json:"elapsed_ms,omitempty"`
 
 	// EngineVersion SCANOSS engine version that answered the scan.
@@ -3764,7 +3764,7 @@ type VulnChainFrame struct {
 	// ArgumentExpression The first argument of that call that has an expression.
 	ArgumentExpression *string `json:"argument_expression,omitempty"`
 
-	// CallSiteLine Line of the call into the next frame
+	// CallSiteLine Line of the call into the next frame, in this frame's file.
 	CallSiteLine *int `json:"call_site_line,omitempty"`
 
 	// Component purl@version holding the function; the application's own functions carry the root's purl.
@@ -3790,7 +3790,7 @@ type VulnChainFrame struct {
 	// Resolution How the call into this frame was resolved when it is not exact (a dispatch kind).
 	Resolution *string `json:"resolution,omitempty"`
 
-	// ResolvedValue That argument's constant value
+	// ResolvedValue That argument's constant value, when it has one.
 	ResolvedValue *string `json:"resolved_value,omitempty"`
 }
 
