@@ -30,7 +30,8 @@ const (
 
 // Defines values for BinaryComponentConfidence.
 const (
-	BinaryConfidencePresent BinaryComponentConfidence = "present"
+	BinaryConfidenceCandidate BinaryComponentConfidence = "candidate"
+	BinaryConfidencePresent   BinaryComponentConfidence = "present"
 )
 
 // Defines values for BinaryEvidenceVersionFrom.
@@ -894,6 +895,11 @@ type BinaryArtifactResultInfoCode string
 
 // BinaryComponent defines model for BinaryComponent.
 type BinaryComponent struct {
+	// Confidence `present` when the code claims the component; `candidate` when
+	// the code does not and its strings alone do (a lower confidence:
+	// `codesig_specific` is below the presence rule). A client that
+	// knows only `present` should treat any other value as less
+	// certain.
 	Confidence BinaryComponentConfidence `json:"confidence"`
 
 	// Evidence Hashes of the artifact specific to the component, each counted once.
@@ -914,7 +920,11 @@ type BinaryComponent struct {
 	Versions []string `json:"versions"`
 }
 
-// BinaryComponentConfidence defines model for BinaryComponent.Confidence.
+// BinaryComponentConfidence `present` when the code claims the component; `candidate` when
+// the code does not and its strings alone do (a lower confidence:
+// `codesig_specific` is below the presence rule). A client that
+// knows only `present` should treat any other value as less
+// certain.
 type BinaryComponentConfidence string
 
 // BinaryEvidence Hashes of the artifact specific to the component, each counted once.
